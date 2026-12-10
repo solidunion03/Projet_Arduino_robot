@@ -1,0 +1,4 @@
+open3d==0.20.0
+pyserial==3.5
+pyfirmata2==2.5.1
+pynput==1.8.2
