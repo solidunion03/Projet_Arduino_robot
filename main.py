@@ -11,7 +11,7 @@ MAX_DISTANCE_MM = 4000
 
 SENSOR_OFFSET = (0.0, 0.0, 0.10)
 
-TEST_MODE = False
+TEST_MODE = True
 
 CSV_FILE = Path(__file__).with_name("mesures.csv")
 

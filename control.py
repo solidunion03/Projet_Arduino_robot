@@ -1,26 +1,15 @@
+import argparse
 import csv
 import time
+from pathlib import Path
+
 import serial
 from pynput import keyboard
 
-PORT = "COM3"   # garde ton port
-CONTROL_KEYS = {"d", "q", "z", "s"}
-held = set()
+CSV_FILE = Path(__file__).with_name("mesures.csv")
 
 # Liste 3 x N : data[0] = distances, data[1] = theta, data[2] = phi
 data = [[], [], []]
-
-def on_press(key):
-    char = getattr(key, "char", None)
-    if char and char.lower() in CONTROL_KEYS:
-        held.add(char.lower())
-
-def on_release(key):
-    if key == keyboard.Key.esc:
-        return False
-    char = getattr(key, "char", None)
-    if char:
-        held.discard(char.lower())
 
 def read_measure(line):
     try:
@@ -32,21 +21,54 @@ def read_measure(line):
         row.append(value)
     print(f"d = {values[0]} cm, theta = {values[1]}, phi = {values[2]}")
 
-with serial.Serial(PORT, 115200, timeout=0.1) as arduino:
-    time.sleep(2)
-    arduino.reset_input_buffer()
-    print("Ready. Hold D/Q or Z/S. Esc to quit.")
-    with keyboard.Listener(on_press=on_press, on_release=on_release) as listener:
-        while listener.running:
-            for char in list(held):
-                arduino.write(char.encode())
-            while arduino.in_waiting:
-                read_measure(arduino.readline().decode(errors="ignore").strip())
-            time.sleep(0.02)
+def main():
+    parser = argparse.ArgumentParser(description="Control one or two Arduino servos.")
+    parser.add_argument("--port", default="COM3", help="Arduino serial port (default: COM3)")
+    args = parser.parse_args()
 
-print(f"N = {len(data[0])} mesures")
+    while True:
+        mode = input("Select motor mode (1 for one motor, 2 for two motors): ").strip()
+        if mode in {"1", "2"}:
+            break
+        print("Enter 1 or 2.")
 
-with open("mesures.csv", "w", newline="") as file:
-    writer = csv.writer(file)
-    writer.writerow(["distance_cm", "theta", "phi"])
-    writer.writerows(zip(*data))
+    two_motors = mode == "2"
+    control_keys = {"q", "d", "z", "s"} if two_motors else {"q", "d"}
+    held = set()
+
+    def on_press(key):
+        char = getattr(key, "char", None)
+        if char and char.lower() in control_keys:
+            held.add(char.lower())
+
+    def on_release(key):
+        if key == keyboard.Key.esc:
+            return False
+        char = getattr(key, "char", None)
+        if char:
+            held.discard(char.lower())
+
+    with serial.Serial(args.port, 115200, timeout=0.1) as arduino:
+        time.sleep(2)
+        arduino.reset_input_buffer()
+        print("Hold Q to decrease theta or D to increase it.")
+        if two_motors:
+            print("Hold S to decrease phi or Z to increase it.")
+        print("Esc saves and quits.")
+        with keyboard.Listener(on_press=on_press, on_release=on_release) as listener:
+            while listener.running:
+                for char in list(held):
+                    arduino.write(char.encode())
+                while arduino.in_waiting:
+                    read_measure(arduino.readline().decode(errors="ignore").strip())
+                time.sleep(0.02)
+
+    print(f"N = {len(data[0])} mesures")
+    with CSV_FILE.open("w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(["distance_cm", "theta", "phi"])
+        writer.writerows(zip(*data))
+
+
+if __name__ == "__main__":
+    main()
