@@ -1,0 +1,83 @@
+GROUPE L7  /  PROJET ARDUINO
+Scanner à ultrasons – Rendu partiel
+
+Objectif du prototype
+
+Nous voulons cartographier l’environnement du robot. Pour ce premier
+rendu, le robot reste immobile pendant que le capteur à ultrasons balaie
+la zone autour de lui. Le programme Python associe chaque distance aux
+angles de consigne pour représenter les obstacles dans un nuage de points.
+
+Il nous manque encore un capteur LiDAR pour remplacer le capteur à
+ultrasons, ainsi que des roues pour permettre au robot de se déplacer
+entre deux relevés. Nous devrons adapter le programme d’acquisition au
+LiDAR et tenir compte de la position du robot pour réunir les relevés
+dans une même carte.
+
+1. Choisir le montage
+
+Les deux versions sont indépendantes. Charger uniquement le programme qui
+correspond au câblage choisi. Les schémas indiquent les noms des broches,
+sans reproduire leur position physique sur un modèle précis de carte.
+
+Un axe  |  Schema_1_servo.pdf
+  Code/sketch_one_motor/sketch_one_motor.ino
+  D9 commande la rotation. TRIG est relié à D11 et ECHO à D10.
+  Q et D règlent la rotation. En mode automatique, le support revient
+  à zéro, puis effectue deux allers-retours par pas de 1°.
+
+Deux axes  |  Schema_2_servos.pdf
+  Code/sketch_dec4a/sketch_dec4a.ino
+  D9 commande la rotation et D8 l’inclinaison. TRIG va sur D7 et ECHO sur D6.
+  Q et D règlent la rotation. S et Z règlent l’inclinaison.
+  Les deux axes sont commandés manuellement de 0 à 180°.
+
+2. Préparer le matériel
+
+Les schémas supposent une carte à logique 5 V et un module à ultrasons
+5 V avec TRIG et ECHO. Vérifier les tensions et le brochage hors tension.
+Sur le prototype, la broche 5 V de l’Arduino alimente le capteur et
+les servomoteurs. Tous partagent la masse GND de la carte.
+Avant tout essai, vérifier que la carte autorise cet usage et que le
+courant disponible suffit pour le capteur et les servomoteurs, même
+si ces derniers se bloquent simultanément. Si ces conditions ne sont
+pas remplies, ne pas mettre ce montage sous tension.
+Fixer le capteur sur le support mobile.
+
+Utiliser des servomoteurs de position. Pour la version à un axe, vérifier
+MAX_ANGLE (360° par défaut), MIN_PULSE_US et MAX_PULSE_US avec la fiche
+du modèle. Adapter ces valeurs avant tout essai. Pour un modèle 180°,
+régler MAX_ANGLE à 180. Vérifier les butées et le passage des câbles.
+
+3. Effectuer un relevé
+
+Dans l’IDE Arduino, installer la bibliothèque Servo, sélectionner la carte
+et son port, puis téléverser le programme. Fermer le moniteur série.
+Dans le dossier Code, avec Python 3.12, exécuter les deux commandes suivantes
+en remplaçant COM3 par le port de la carte si nécessaire.
+
+  python -m pip install -r requirements.txt
+  python control.py --port COM3
+
+Choisir le nombre de servomoteurs puis, avec un seul servo, le mode
+manuel ou automatique. Échap termine l’acquisition. Un balayage automatique
+complet se termine de lui-même. Chaque relevé non vide remplace mesures.csv.
+Conserver une copie du relevé précédent pour comparer plusieurs essais.
+
+4. Visualiser les points
+
+  python main.py
+
+La carte tente une mesure toutes les 200 ms et ignore les échos absents.
+Chaque ligne contient la distance en centimètres, puis les consignes theta
+et phi en degrés. Le débit série est de 115 200 bauds.
+
+Le calcul suppose un support fixe. Theta représente la rotation autour
+de l’axe vertical Z et phi l’angle par rapport à la verticale ascendante.
+À 90° d’inclinaison, le capteur vise l’horizontale. Un seul axe donne
+une coupe plane. Faire varier l’inclinaison permet de relever plusieurs
+hauteurs. Les angles réels restent à vérifier sur le montage.
+
+Pour un premier essai, placer une cible plane à une distance connue,
+immobiliser le support, puis comparer les valeurs du CSV à cette distance.
+Vérifier ensuite le sens de chaque axe avant de lancer un balayage.

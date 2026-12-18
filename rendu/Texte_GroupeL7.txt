@@ -1,0 +1,5 @@
+Pour le rendu partiel, nous développerons deux versions d’un scanner à ultrasons pour cartographier l’environnement du robot à l’arrêt. Dans les deux montages, la carte Arduino alimente directement le capteur et les servomoteurs par sa broche 5 V.
+
+Avec un seul servomoteur, nous réaliserons un balayage horizontal manuel ou automatique. Avec deux servomoteurs, nous commanderons au clavier la rotation et l’inclinaison du capteur pour mesurer les distances à différentes hauteurs. L’Arduino transmettra au PC chaque distance mesurée et les angles de consigne. Un programme Python enregistrera ces données dans un fichier CSV, puis les convertira en coordonnées cartésiennes pour afficher un nuage de points avec Open3D.
+
+Pour la suite du projet, il nous manque encore un capteur LiDAR pour remplacer le capteur à ultrasons, ainsi que des roues pour permettre au robot de se déplacer entre deux relevés. Nous devrons ensuite adapter le programme d’acquisition au LiDAR et tenir compte de la position du robot pour réunir les relevés dans une même carte.
